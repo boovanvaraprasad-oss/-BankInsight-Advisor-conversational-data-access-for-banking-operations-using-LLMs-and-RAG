@@ -12,6 +12,9 @@ __pycache__/
 # Vector store (rebuilt by script)
 vectorstore/
 
+# Raw dataset (company data, large file)
+data/raw/
+
 # VS Code settings
 .vscode/
 
