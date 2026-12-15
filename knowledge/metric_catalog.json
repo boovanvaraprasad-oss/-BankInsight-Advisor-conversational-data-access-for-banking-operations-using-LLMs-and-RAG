@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "dataset": "banking_operations_01: securities trade settlement, 2021-01-01 to 2024-12-28",
+  "notes": [
+    "All figures come from the mart views, never from the raw schema.",
+    "Relative time phrases (last quarter, this year, recently) are measured from the data as-of date (mart.v_data_as_of), not from today's date.",
+    "Never average failure rates. Add up failed and total trades first, then divide."
+  ],
+  "views": [
+    {
+      "name": "mart.v_trades",
+      "grain": "one trade",
+      "description": "One row per trade with all 36 trade, counterparty, instruction and risk columns, plus trade_year, trade_quarter, trade_month and settlement_status."
+    },
+    {
+      "name": "mart.v_monthly_market_summary",
+      "grain": "one month and one settlement market",
+      "description": "Monthly totals per settlement market: total_trades, failed_trades, failure_rate_pct, total_trade_value_usd."
+    },
+    {
+      "name": "mart.v_counterparty_summary",
+      "grain": "one year, settlement market and counterparty type",
+      "description": "Yearly totals per settlement market and counterparty type: total_trades, failed_trades, failure_rate_pct, total_trade_value_usd."
+    },
+    {
+      "name": "mart.v_data_as_of",
+      "grain": "one row",
+      "description": "The latest trade date in the data (as_of_date). Shown with every answer."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "total_trades",
+      "name": "Total trades",
+      "description": "Number of trades.",
+      "synonyms": [
+        "number of trades",
+        "trade count",
+        "how many trades",
+        "trades"
+      ],
+      "expressions": {
+        "mart.v_trades": "COUNT(*)",
+        "mart.v_monthly_market_summary": "SUM(total_trades)",
+        "mart.v_counterparty_summary": "SUM(total_trades)"
+      }
+    },
+    {
+      "id": "failed_trades",
+      "name": "Failed trades",
+      "description": "Number of trades that did not settle on time (settlement_failed = 1).",
+      "synonyms": [
+        "fails",
+        "failures",
+        "settlement failures",
+        "failed settlements",
+        "number of fails"
+      ],
+      "expressions": {
+        "mart.v_trades": "SUM(settlement_failed)",
+        "mart.v_monthly_market_summary": "SUM(failed_trades)",
+        "mart.v_counterparty_summary": "SUM(failed_trades)"
+      }
+    },
+    {
+      "id": "failure_rate_pct",
+      "name": "Settlement failure rate (%)",
+      "description": "Failed trades divided by total trades, as a percentage.",
+      "synonyms": [
+        "failure rate",
+        "fail rate",
+        "settlement failure rate",
+        "percentage of failed trades"
+      ],
+      "expressions": {
+        "mart.v_trades": "ROUND(100.0 * SUM(settlement_failed) / COUNT(*), 2)",
+        "mart.v_monthly_market_summary": "ROUND(100.0 * SUM(failed_trades) / SUM(total_trades), 2)",
+        "mart.v_counterparty_summary": "ROUND(100.0 * SUM(failed_trades) / SUM(total_trades), 2)"
+      }
+    },
+    {
+      "id": "total_trade_value_usd",
+      "name": "Total trade value (USD)",
+      "description": "Sum of trade value in US dollars.",
+      "synonyms": [
+        "trade value",
+        "total value",
+        "notional",
+        "value traded",
+        "amount traded"
+      ],
+      "expressions": {
+        "mart.v_trades": "SUM(trade_value_usd)",
+        "mart.v_monthly_market_summary": "SUM(total_trade_value_usd)",
+        "mart.v_counterparty_summary": "SUM(total_trade_value_usd)"
+      }
+    },
+    {
+      "id": "avg_trade_value_usd",
+      "name": "Average trade value (USD)",
+      "description": "Total trade value divided by number of trades.",
+      "synonyms": [
+        "average trade size",
+        "average trade value",
+        "mean trade value"
+      ],
+      "expressions": {
+        "mart.v_trades": "ROUND(AVG(trade_value_usd), 2)",
+        "mart.v_monthly_market_summary": "ROUND(SUM(total_trade_value_usd) / SUM(total_trades), 2)",
+        "mart.v_counterparty_summary": "ROUND(SUM(total_trade_value_usd) / SUM(total_trades), 2)"
+      }
+    },
+    {
+      "id": "total_shares_or_units",
+      "name": "Total shares or units",
+      "description": "Sum of the quantity traded. Only available in mart.v_trades.",
+      "synonyms": [
+        "quantity traded",
+        "number of shares",
+        "units traded"
+      ],
+      "expressions": {
+        "mart.v_trades": "SUM(num_shares_or_units)"
+      }
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "settlement_market",
+      "name": "Settlement market",
+      "column": "settlement_market",
+      "views": [
+        "mart.v_trades",
+        "mart.v_monthly_market_summary",
+        "mart.v_counterparty_summary"
+      ],
+      "allowed_values": [
+        "Emerging Markets (Other)",
+        "Euronext (Europe)",
+        "Hong Kong (HKEX)",
+        "LSE (London)",
+        "NYSE / NASDAQ (US)",
+        "Singapore (SGX)",
+        "Tokyo / Osaka (Japan)"
+      ]
+    },
+    {
+      "id": "counterparty_type",
+      "name": "Counterparty type",
+      "column": "counterparty_type",
+      "views": [
+        "mart.v_trades",
+        "mart.v_counterparty_summary"
+      ],
+      "allowed_values": [
+        "CCP-Cleared",
+        "Institutional Client",
+        "Market Maker",
+        "Prime Broker",
+        "Retail Broker / Custodian"
+      ]
+    },
+    {
+      "id": "asset_class",
+      "name": "Asset class",
+      "column": "asset_class",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        "Equity – ETF",
+        "Equity – Ordinary Share",
+        "Equity – Preference / ADR / GDR",
+        "Fixed Income – Corporate Bond",
+        "Fixed Income – Government Bond",
+        "Structured / Other"
+      ]
+    },
+    {
+      "id": "counterparty_country_region",
+      "name": "Counterparty region",
+      "column": "counterparty_country_region",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        "Asia-Pacific (Developed)",
+        "Emerging Markets",
+        "Middle East",
+        "United Kingdom",
+        "United States",
+        "Western Europe"
+      ]
+    },
+    {
+      "id": "instruction_timeliness",
+      "name": "Instruction timeliness",
+      "column": "instruction_timeliness",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        "On Time",
+        "Late (same day)",
+        "Very Late (after cutoff)"
+      ]
+    },
+    {
+      "id": "pre_matching_status",
+      "name": "Pre-matching status",
+      "column": "pre_matching_status",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        "Matched",
+        "Partial Match",
+        "Unmatched"
+      ]
+    },
+    {
+      "id": "trade_direction",
+      "name": "Trade direction",
+      "column": "trade_direction",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        "Buy",
+        "Sell"
+      ]
+    },
+    {
+      "id": "settlement_currency",
+      "name": "Settlement currency",
+      "column": "settlement_currency",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        "EUR",
+        "GBP",
+        "HKD",
+        "JPY",
+        "SGD",
+        "USD",
+        "Other"
+      ]
+    },
+    {
+      "id": "security_liquidity_class",
+      "name": "Security liquidity class",
+      "column": "security_liquidity_class",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        "High",
+        "Medium",
+        "Low",
+        "Illiquid"
+      ]
+    },
+    {
+      "id": "securities_position_confirmed",
+      "name": "Securities position confirmed",
+      "column": "securities_position_confirmed",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        "Confirmed",
+        "Not Confirmed",
+        "Not Applicable"
+      ]
+    },
+    {
+      "id": "cash_funding_confirmed",
+      "name": "Cash funding confirmed",
+      "column": "cash_funding_confirmed",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        "Confirmed",
+        "Not Confirmed",
+        "Not Applicable"
+      ]
+    },
+    {
+      "id": "trade_year",
+      "name": "Trade year",
+      "column": "trade_year",
+      "views": [
+        "mart.v_trades",
+        "mart.v_counterparty_summary"
+      ],
+      "allowed_values": [
+        2021,
+        2022,
+        2023,
+        2024
+      ]
+    },
+    {
+      "id": "trade_quarter",
+      "name": "Trade quarter",
+      "column": "trade_quarter",
+      "views": [
+        "mart.v_trades"
+      ],
+      "allowed_values": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "trade_month",
+      "name": "Trade month",
+      "column": "trade_month",
+      "views": [
+        "mart.v_trades",
+        "mart.v_monthly_market_summary"
+      ],
+      "allowed_values": "first day of each month, 2021-01-01 to 2024-12-01"
+    }
+  ],
+  "yes_no_flags": {
+    "views": [
+      "mart.v_trades"
+    ],
+    "allowed_values": [
+      "Yes",
+      "No"
+    ],
+    "columns": [
+      "is_cross_border",
+      "fx_settlement_required",
+      "ssi_validated",
+      "is_existing_ssi_on_file",
+      "custodian_instruction_sent",
+      "is_new_issue_or_ipo",
+      "has_corporate_action_pending",
+      "is_repo_or_sec_lending",
+      "is_partial_fill",
+      "is_block_trade"
+    ]
+  },
+  "ambiguous_terms": [
+    {
+      "term": "volume",
+      "meaning": "Could be the number of trades or their total value.",
+      "default": "Show both total_trades and total_trade_value_usd."
+    },
+    {
+      "term": "worst performers / best performers",
+      "meaning": "Needs a metric and a grouping.",
+      "default": "Ask ONE clarifying question: which metric (for example failure rate) and which grouping (for example settlement market)."
+    },
+    {
+      "term": "top / highest / lowest",
+      "meaning": "Needs a metric if none is named.",
+      "default": "Ask ONE clarifying question about the metric."
+    }
+  ],
+  "unsupported_topics": {
+    "message": "This dataset covers securities trade settlement only.",
+    "examples": [
+      "deposits",
+      "loans",
+      "NPA",
+      "branches",
+      "customers",
+      "accounts",
+      "interest rates",
+      "profit or revenue",
+      "exposure",
+      "P&L"
+    ]
+  }
+}
