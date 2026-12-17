@@ -19,7 +19,7 @@ INTENT_INSTRUCTIONS = """You turn a user's question about securities trade settl
 Rules:
 1. Use ONLY metric ids and dimension ids from the lists below. Never invent ids.
 2. Return ONLY the JSON object. No explanation and no code fences.
-3. Put any year, quarter, month range or relative date wording (for example "2024" or "last quarter") in time_phrase, exactly as the user wrote it. Do NOT turn dates into filters.
+3. Put any year, quarter, month range or relative date wording (for example "2024", "last quarter", or "2024 compared with 2023") in time_phrase, exactly as the user wrote it. Do NOT turn dates into filters. Comparisons between years or periods (such as "biggest increase" or "compared with") ARE supported—extract the metric, grouping dimension, and time_phrase, and do NOT mark them unsupported or ambiguous.
 4. "month by month" means the dimension trade_month. "by year" means the dimension trade_year.
 5. filters are for categorical conditions only. Each filter is {"column": <dimension id or flag column>, "operator": "=" or "in", "value": <value or list of values>}. Yes/No flag columns use "Yes" or "No". Use the exact allowed values.
 6. ranking is for words like highest, lowest or top N: {"order": "desc" or "asc", "limit": <number>}. Otherwise it is null.

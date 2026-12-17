@@ -5,7 +5,7 @@ from google import genai
 load_dotenv()
 
 # Kept in one place so it is easy to change.
-MODEL_NAME = "gemini-3.8-flash"
+MODEL_NAME = "gemini-3.5-flash-lite"
 
 _client = None
 

@@ -7,8 +7,11 @@ from google import genai
 # The Gemini client reads it from there automatically.
 load_dotenv()
 
-# Kept in one place so it is easy to change if Google renames the model.
-MODEL_NAME = "gemini-3.8-flash"
+# Fallback list: if a model hits its rate limit or fails, try the next one.
+MODELS = [
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen",
+]
 
 QUESTION = (
     "In two sentences, explain what a settlement failure is "
@@ -17,18 +20,25 @@ QUESTION = (
 
 
 def main():
-    try:
-        client = genai.Client()
-        interaction = client.interactions.create(
-            model=MODEL_NAME,
-            input=QUESTION,
-        )
-        print("Model:", MODEL_NAME)
-        print("Question:", QUESTION)
-        print("Answer:", interaction.output_text)
-    except Exception as error:
-        print("LLM call failed.")
-        print("Reason:", error)
+    # Use 1 retry attempt so a 429 fails fast and falls back to the next model
+    # instead of sleeping for minutes on Retry-After.
+    client = genai.Client(
+        http_options={"timeout": 30000, "retry_options": {"attempts": 1}}
+    )
+    for model_name in MODELS:
+        try:
+            interaction = client.interactions.create(
+                model=model_name,
+                input=QUESTION,
+            )
+            print("Model:", model_name)
+            print("Question:", QUESTION)
+            print("Answer:", interaction.output_text)
+            return
+        except Exception as error:
+            print(f"{model_name} failed: {error}")
+
+    print("All models failed.")
 
 
 if __name__ == "__main__":
